@@ -6,6 +6,7 @@ import {
   StyleSheet,
   TouchableOpacity,
   ActivityIndicator,
+  Alert,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import api from '../api/api';
@@ -23,6 +24,12 @@ const TeacherDashboard = ({ navigation }) => {
     try {
       const data = await AsyncStorage.getItem('teacher');
       const t = JSON.parse(data);
+
+      if (!t) {
+        navigation.replace('TeacherLogin');
+        return;
+      }
+
       setTeacher(t);
 
       const res = await api.get(`/subjects/my-subjects.php?teacher_id=${t.id}`);
@@ -35,9 +42,39 @@ const TeacherDashboard = ({ navigation }) => {
     }
   };
 
+  // 🔴 LOGOUT FUNCTION (MERGED)
+  const handleLogout = async () => {
+    try {
+      const logoutTime = new Date().toISOString();
+      const storedTeacher = await AsyncStorage.getItem('teacher');
+      const t = JSON.parse(storedTeacher);
+
+      if (t?.id) {
+        await api.post('/teachers/logout.php', {
+          teacher_id: t.id,
+          logout_time: logoutTime,
+        });
+      }
+
+      await AsyncStorage.removeItem('teacher');
+      await AsyncStorage.removeItem('login_time');
+
+      navigation.replace('TeacherLogin');
+    } catch (err) {
+      Alert.alert('Error', 'Logout failed. Try again.');
+    }
+  };
+
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>My Subjects</Text>
+      {/* Header */}
+      <View style={styles.header}>
+        <Text style={styles.title}>My Subjects</Text>
+
+        <TouchableOpacity onPress={handleLogout} style={styles.logoutBtn}>
+          <Text style={styles.logoutText}>Logout</Text>
+        </TouchableOpacity>
+      </View>
 
       {teacher && <Text style={styles.subtitle}>Welcome, {teacher.name}</Text>}
 
@@ -114,5 +151,22 @@ const styles = StyleSheet.create({
     color: '#94A3B8',
     marginTop: 50,
     fontSize: 14,
+  },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 6,
+  },
+  logoutBtn: {
+    backgroundColor: '#DC2626',
+    paddingVertical: 6,
+    paddingHorizontal: 14,
+    borderRadius: 20,
+  },
+  logoutText: {
+    color: '#fff',
+    fontSize: 13,
+    fontWeight: 'bold',
   },
 });

@@ -20,9 +20,12 @@ const TeacherLogin = ({ navigation }) => {
     }
 
     try {
+      const loginTime = new Date().toISOString();
+
       const res = await api.post('/teachers/login.php', {
         email: email.trim().toLowerCase(),
         password,
+        login_time: loginTime, // 🔹 send to backend
       });
 
       if (!res.data.success) {
@@ -30,7 +33,13 @@ const TeacherLogin = ({ navigation }) => {
         return;
       }
 
-      await AsyncStorage.setItem('teacher', JSON.stringify(res.data.teacher));
+      const teacherData = {
+        ...res.data.teacher,
+        login_time: loginTime,
+      };
+
+      await AsyncStorage.setItem('teacher', JSON.stringify(teacherData));
+      await AsyncStorage.setItem('login_time', loginTime);
 
       navigation.replace('TeacherDashboard');
     } catch (err) {
