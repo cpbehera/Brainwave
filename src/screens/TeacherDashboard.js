@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import {
   View,
   Text,
@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Alert,
+  AppState,
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import api from '../api/api';
@@ -16,8 +17,29 @@ const TeacherDashboard = ({ navigation }) => {
   const [teacher, setTeacher] = useState(null);
   const [loading, setLoading] = useState(true);
 
+  // 🔐 Track app state
+  const appState = useRef(AppState.currentState);
+
   useEffect(() => {
     loadTeacher();
+
+    // 🔥 AUTO LOGOUT ON APP CLOSE / BACKGROUND
+    const subscription = AppState.addEventListener(
+      'change',
+      async (nextAppState) => {
+        if (
+          appState.current === 'active' &&
+          (nextAppState === 'background' || nextAppState === 'inactive')
+        ) {
+          await handleLogout(true); // silent logout
+        }
+        appState.current = nextAppState;
+      }
+    );
+
+    return () => {
+      subscription.remove();
+    };
   }, []);
 
   const loadTeacher = async () => {
@@ -32,18 +54,20 @@ const TeacherDashboard = ({ navigation }) => {
 
       setTeacher(t);
 
-      const res = await api.get(`/subjects/my-subjects.php?teacher_id=${t.id}`);
+      const res = await api.get(
+        `/subjects/my-subjects.php?teacher_id=${t.id}`
+      );
 
       setSubjects(res.data);
     } catch (err) {
-      alert('Failed to load subjects');
+      Alert.alert('Error', 'Failed to load subjects');
     } finally {
       setLoading(false);
     }
   };
 
-  // 🔴 LOGOUT FUNCTION (MERGED)
-  const handleLogout = async () => {
+  // 🔴 LOGOUT FUNCTION (MANUAL + AUTO)
+  const handleLogout = async (silent = false) => {
     try {
       const logoutTime = new Date().toISOString();
       const storedTeacher = await AsyncStorage.getItem('teacher');
@@ -59,9 +83,14 @@ const TeacherDashboard = ({ navigation }) => {
       await AsyncStorage.removeItem('teacher');
       await AsyncStorage.removeItem('login_time');
 
-      navigation.replace('TeacherLogin');
+      navigation.reset({
+        index: 0,
+        routes: [{ name: 'TeacherLogin' }],
+      });
     } catch (err) {
-      Alert.alert('Error', 'Logout failed. Try again.');
+      if (!silent) {
+        Alert.alert('Error', 'Logout failed. Try again.');
+      }
     }
   };
 
@@ -71,7 +100,7 @@ const TeacherDashboard = ({ navigation }) => {
       <View style={styles.header}>
         <Text style={styles.title}>My Subjects</Text>
 
-        <TouchableOpacity onPress={handleLogout} style={styles.logoutBtn}>
+        <TouchableOpacity onPress={() => handleLogout(false)} style={styles.logoutBtn}>
           <Text style={styles.logoutText}>Logout</Text>
         </TouchableOpacity>
       </View>
@@ -112,7 +141,7 @@ export default TeacherDashboard;
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#020617', // dark navy
+    backgroundColor: '#020617',
     padding: 20,
   },
   title: {
