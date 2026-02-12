@@ -5,6 +5,7 @@ import {
   TextInput,
   TouchableOpacity,
   StyleSheet,
+  Image,
 } from 'react-native';
 import api from '../api/api';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -49,6 +50,12 @@ const TeacherLogin = ({ navigation }) => {
 
   return (
     <View style={styles.container}>
+      {/* 🔹 LOGO */}
+      <Image
+        source={require('../assets/logo.png')}
+        style={styles.logo}
+        resizeMode="contain"
+      />
       <Text style={styles.title}>Remediator Login</Text>
       <Text style={styles.subtitle}>
         Enter your registered email to continue
@@ -56,7 +63,7 @@ const TeacherLogin = ({ navigation }) => {
 
       <TextInput
         style={styles.input}
-        placeholder="Teacher Email"
+        placeholder="Remediator Email"
         placeholderTextColor="#94A3B8"
         value={email}
         onChangeText={setEmail}
@@ -87,6 +94,11 @@ const styles = StyleSheet.create({
     backgroundColor: '#020617', // dark navy
     justifyContent: 'center',
     padding: 24,
+  },
+  logo: {
+    width: 420,
+    height: 420,
+    alignSelf: 'center',
   },
   title: {
     fontSize: 28,
